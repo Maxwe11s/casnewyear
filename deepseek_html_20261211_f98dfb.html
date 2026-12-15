@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#140c22">
+<title>Lucky Gift — Выиграй подарок</title>
+<style>
+  :root{
+    --h: clamp(62px, 20vw, 92px);
+    --gold: #ffd166;
+    --gold-dark: #a86500;
+    --purple: #4a2f7a;
+  }
+
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body{ height: 100%; margin: 0; }
+
+  body{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    min-height: 100dvh;
+    background:
+      radial-gradient(circle at 50% -10%, #3a2160 0%, #1a0f2e 45%, #080410 100%);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    color: #fff;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ---------- Корпус автомата ---------- */
+  .machine{
+    width: 100%;
+    max-width: 420px;
+    padding: 18px 16px 16px;
+    border-radius: 26px;
+    border: 2px solid var(--purple);
+    background: linear-gradient(180deg, #241539 0%, #150c26 60%, #0e0818 100%);
+    box-shadow:
+      0 0 0 4px rgba(255,255,255,.03),
+      0 0 40px rgba(122, 74, 208, .35),
+      0 24px 60px rgba(0,0,0,.75),
+      inset 0 1px 0 rgba(255,255,255,.10);
+    position: relative;
+    transition: transform .08s ease;
+  }
+
+  .machine.shake{
+    animation: shake .45s cubic-bezier(.36,.07,.19,.97) both;
+  }
+  @keyframes shake{
+    10%, 90% { transform: translateX(-2px); }
+    20%, 80% { transform: translateX(4px); }
+    30%, 50%, 70% { transform: translateX(-6px); }
+    40%, 60% { transform: translateX(6px); }
+  }
+
+  h1{
+    margin: 0 0 14px;
+    text-align: center;
+    font-size: clamp(19px, 5.6vw, 25px);
+    letter-spacing: 3px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow:
+      0 0 8px rgba(255,209,102,.9),
+      0 0 22px rgba(255,140,0,.7),
+      0 0 40px rgba(255,80,0,.45);
+  }
+  h1 span{ color: var(--gold); }
+
+  /* ---------- Барабаны ---------- */
+  .reels{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    padding: 10px;
+    border-radius: 18px;
+    border: 2px solid #33215a;
+    background: #07040f;
+    box-shadow: inset 0 0 30px rgba(0,0,0,.95), 0 2px 0 rgba(255,255,255,.05);
+  }
+
+  .reel{
+    position: relative;
+    height: var(--h);
+    overflow: hidden;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #ffffff 0%, #e8ecf6 45%, #cfd6e6 100%);
+    box-shadow: inset 0 2px 6px rgba(0,0,0,.25), 0 3px 10px rgba(0,0,0,.6);
+    transition: box-shadow .25s ease;
+  }
+
+  .reel::after{
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(180deg,
+      rgba(0,0,0,.22) 0%,
+      rgba(0,0,0,0) 26%,
+      rgba(255,255,255,.30) 46%,
+      rgba(0,0,0,0) 70%,
+      rgba(0,0,0,.22) 100%);
+  }
+
+  .reel.win{
+    box-shadow:
+      inset 0 0 12px rgba(255,209,102,.9),
+      0 0 0 3px var(--gold),
+      0 0 26px rgba(255,209,102,.85);
+    animation: pulse .7s ease-in-out infinite alternate;
+  }
+  @keyframes pulse{
+    from{ filter: brightness(1); }
+    to  { filter: brightness(1.25); }
+  }
+
+  .reel.near{
+    box-shadow:
+      inset 0 0 10px rgba(150, 130, 255, .7),
+      0 0 0 3px rgba(120, 100, 220, .85),
+      0 0 18px rgba(120, 100, 220, .55);
+  }
+
+  .strip{
+    will-change: transform;
+    backface-visibility: hidden;
+  }
+
+  .symbol{
+    height: var(--h);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--h) * .58);
+    line-height: 1;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+    text-shadow: 0 2px 0 rgba(255,255,255,.7);
+  }
+
+  /* ---------- Сообщение ---------- */
+  .message{
+    height: 44px;
+    margin: 12px 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: clamp(13px, 3.7vw, 15px);
+    font-weight: 700;
+    color: #9d92bd;
+    transition: color .2s ease;
+    padding: 0 4px;
+  }
+  .message.win{
+    color: var(--gold);
+    text-shadow: 0 0 14px rgba(255,209,102,.9);
+    animation: pop .4s ease;
+  }
+  .message.near{
+    color: #b8a8ff;
+    text-shadow: 0 0 10px rgba(150,130,255,.6);
+    animation: pop .4s ease;
+  }
+  @keyframes pop{
+    0%{ transform: scale(.7); opacity: .3; }
+    60%{ transform: scale(1.12); }
+    100%{ transform: scale(1); opacity: 1; }
+  }
+
+  /* ---------- Статистика ---------- */
+  .stats{
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    color: #8f83b3;
+    padding: 0 4px;
+    margin-bottom: 14px;
+  }
+  .stats b{ color: #fff; font-size: 15px; }
+
+  /* ---------- Кнопка ---------- */
+  .spin-btn{
+    display: block;
+    width: 100%;
+    padding: 17px 16px;
+    border: none;
+    border-radius: 16px;
+    font-family: inherit;
+    font-size: clamp(16px, 4.5vw, 19px);
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: #2a1500;
+    background: linear-gradient(180deg, #ffe08a 0%, var(--gold) 40%, #f0a91d 100%);
+    box-shadow: 0 6px 0 var(--gold-dark), 0 12px 26px rgba(243,156,18,.35);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform .07s ease, box-shadow .07s ease, filter .2s ease;
+  }
+  .spin-btn:active:not(:disabled){
+    transform: translateY(5px);
+    box-shadow: 0 1px 0 var(--gold-dark), 0 6px 14px rgba(243,156,18,.35);
+  }
+  .spin-btn:disabled{
+    filter: grayscale(.55) brightness(.85);
+    cursor: default;
+  }
+
+  @media (max-height: 620px){
+    :root{ --h: clamp(52px, 15vw, 74px); }
+    h1{ margin-bottom: 10px; }
+    .message{ height: 34px; margin: 8px 0 6px; }
+    .spin-btn{ padding: 14px; }
+  }
+
+  /* ============================================================
+     ПРИЗОВОЕ ОКНО
+     ============================================================ */
+  .prize-overlay{
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 4, 16, .82);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .3s ease;
+    z-index: 100;
+  }
+  .prize-overlay.show{ opacity: 1; pointer-events: auto; }
+
+  .prize-modal{
+    width: 100%;
+    max-width: 420px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    padding: 22px 18px 18px;
+    border-radius: 22px;
+    border: 2px solid var(--purple);
+    background: linear-gradient(180deg, #2a1946 0%, #170d29 100%);
+    box-shadow:
+      0 0 60px rgba(122,74,208,.5),
+      0 20px 50px rgba(0,0,0,.8),
+      inset 0 1px 0 rgba(255,255,255,.08);
+    transform: translateY(24px) scale(.94);
+    transition: transform .38s cubic-bezier(.2,.9,.3,1.2);
+  }
+  .prize-overlay.show .prize-modal{ transform: translateY(0) scale(1); }
+
+  .prize-modal h2{
+    margin: 0 0 6px;
+    text-align: center;
+    font-size: clamp(20px, 5.5vw, 24px);
+    letter-spacing: 1px;
+    color: var(--gold);
+    text-shadow: 0 0 16px rgba(255,209,102,.7);
+  }
+  .prize-sub{
+    margin: 0 0 18px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #9d92bd;
+  }
+
+  .plaque-row{
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .plaque{
+    aspect-ratio: 1;
+    border: 2px solid #4a2f7a;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #3a2260, #241539);
+    color: #d0c6e8;
+    font-family: inherit;
+    font-size: clamp(18px, 5vw, 22px);
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 0;
+    transition: transform .12s ease, border-color .2s ease,
+                box-shadow .2s ease, background .2s ease, color .2s ease;
+    touch-action: manipulation;
+  }
+  .plaque:active{ transform: scale(.92); }
+  .plaque.active{
+    border-color: var(--gold);
+    background: linear-gradient(180deg, #5c3a10, #3d2508);
+    color: var(--gold);
+    box-shadow:
+      0 0 0 3px rgba(255,209,102,.25),
+      0 0 22px rgba(255,209,102,.55);
+  }
+  .plaque.opened::after{
+    content: "✓";
+    position: absolute;
+    top: 1px;
+    right: 5px;
+    font-size: 11px;
+    color: var(--gold);
+    font-weight: 900;
+  }
+
+  .prize-content{
+    min-height: 150px;
+    padding: 16px;
+    border-radius: 14px;
+    background: rgba(0,0,0,.35);
+    border: 1px solid #33215a;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .prize-hint{
+    margin: 0;
+    font-size: 14px;
+    color: #7d71a3;
+  }
+  .riddle{
+    margin: 0;
+    font-size: clamp(15px, 4vw, 17px);
+    line-height: 1.45;
+    color: #e8e0ff;
+    font-weight: 600;
+    animation: fadeIn .3s ease;
+  }
+  @keyframes fadeIn{
+    from{ opacity: 0; transform: translateY(6px); }
+    to  { opacity: 1; transform: translateY(0); }
+  }
+  .reveal-btn{
+    margin-top: 4px;
+    padding: 10px 22px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #ffe08a, #f0a91d);
+    color: #2a1500;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--gold-dark);
+    transition: transform .07s ease, box-shadow .07s ease;
+    touch-action: manipulation;
+  }
+  .reveal-btn:active{
+    transform: translateY(3px);
+    box-shadow: 0 0 0 var(--gold-dark);
+  }
+  .answer{
+    margin: 0;
+    padding: 10px 18px;
+    border-radius: 10px;
+    background: rgba(255,209,102,.12);
+    border: 1px dashed rgba(255,209,102,.55);
+    color: var(--gold);
+    font-size: clamp(15px, 4vw, 17px);
+    font-weight: 800;
+    letter-spacing: 1px;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity .32s ease, transform .32s ease;
+  }
+  .answer.show{ opacity: 1; transform: translateY(0); }
+
+  .close-btn{
+    display: block;
+    width: 100%;
+    padding: 14px;
+    border: 2px solid #4a2f7a;
+    border-radius: 12px;
+    background: transparent;
+    color: #d0c6e8;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: background .2s ease, border-color .2s ease, color .2s ease;
+    touch-action: manipulation;
+  }
+  .close-btn:active{
+    background: rgba(122,74,208,.2);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+</style>
+</head>
+<body>
+
+<div class="machine" id="machine">
+  <h1>LUCKY<span>GIFT</span></h1>
+
+  <div class="reels" id="reels">
+    <div class="reel"><div class="strip"></div></div>
+    <div class="reel"><div class="strip"></div></div>
+    <div class="reel"><div class="strip"></div></div>
+  </div>
+
+  <div class="message" id="message">Нажми «КРУТИТЬ» 🎰</div>
+
+  <div class="stats">
+    <div>Спинов: <b id="spins">0</b></div>
+    <div>Побед: <b id="wins">0</b></div>
+  </div>
+
+  <button class="spin-btn" id="spinBtn">КРУТИТЬ</button>
+</div>
+
+<div class="prize-overlay" id="prizeOverlay">
+  <div class="prize-modal">
+    <h2>🎁 Твой приз 🎁</h2>
+    <p class="prize-sub">Выбери одну из 5 плашек и разгадай загадку</p>
+
+    <div class="plaque-row" id="plaqueRow"></div>
+
+    <div class="prize-content" id="prizeContent">
+      <p class="prize-hint">Нажми на плашку выше 👆</p>
+    </div>
+
+    <button class="close-btn" id="closePrize">Закрыть</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==================== Настройки ==================== */
+  const SYMBOLS = [
+    '🎁',   // GIFT_INDEX = 0 — единственный выигрышный символ
+    '🍎', '🚗', '⚽', '🎸', '🍕', '⭐',
+    '🐱', '📱', '🍀', '🍩', '🐶', '🎈',
+    '💎', '🍌'
+  ];
+  const GIFT_INDEX = 0;
+  const SYM_COUNT  = SYMBOLS.length;
+
+  const COPIES   = 12;
+  const ITEMS    = SYM_COUNT * COPIES;
+
+  const BASE_DUR = 1300;
+  const STAGGER  = 260;
+  const STOP_PAD = 30;
+
+  const MIN_SPINS_TO_WIN = 3;
+  const MAX_SPINS_TO_WIN = 8;
+
+  const PRIZE_DELAY = 950;
+
+  const RIDDLES = [
+    { q: 'Вещь из детства, которая помогала уснуть',                             a: 'Ковер' },
+    { q: 'Висит груша — нельзя скушать.',                                       a: 'Лампочка' },
+    { q: 'Не лает, не кусает, а в дом не пускает.',                             a: 'Замок' },
+    { q: 'Сидит дед, во сто шуб одет. Кто его раздевает, тот слёзы проливает.',  a: 'Лук' },
+    { q: 'Без рук, без ног, а рисовать умеет.',                                 a: 'Мороз' }
+  ];
+
+  /* ==================== DOM ==================== */
+  const machineEl   = document.getElementById('machine');
+  const reelEls     = Array.from(document.querySelectorAll('.reel'));
+  const strips      = reelEls.map(r => r.querySelector('.strip'));
+  const btn         = document.getElementById('spinBtn');
+  const msgEl       = document.getElementById('message');
+  const spinsEl     = document.getElementById('spins');
+  const winsEl      = document.getElementById('wins');
+
+  const prizeOverlay  = document.getElementById('prizeOverlay');
+  const plaqueRow     = document.getElementById('plaqueRow');
+  const prizeContent  = document.getElementById('prizeContent');
+  const closePrizeBtn = document.getElementById('closePrize');
+
+  /* ==================== Построение лент ==================== */
+  (function buildStrips() {
+    const template = document.createDocumentFragment();
+    for (let i = 0; i < ITEMS; i++) {
+      const d = document.createElement('div');
+      d.className = 'symbol';
+      d.textContent = SYMBOLS[i % SYM_COUNT];
+      template.appendChild(d);
+    }
+    strips.forEach(s => s.appendChild(template.cloneNode(true)));
+  })();
+
+  /* ==================== Построение плашек ==================== */
+  const plaqueBtns = [];
+  RIDDLES.forEach((_, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'plaque';
+    b.textContent = i + 1;
+    b.addEventListener('click', () => openPlaque(i, b));
+    plaqueRow.appendChild(b);
+    plaqueBtns.push(b);
+  });
+
+  /* ==================== Состояние ==================== */
+  const pos = [0, 0, 0];
+  let itemH = 0;
+  let spinning = false;
+  let spinCount = 0;
+  let winCount = 0;
+
+  let spinsSinceWin = 0;
+  let targetSpins = 0;
+  let prizeTimer = null;
+
+  /* ==================== Утилиты ==================== */
+  function randomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function measure() {
+    itemH = strips[0].firstElementChild.getBoundingClientRect().height || 70;
+  }
+
+  function setPos(i, p, animate, dur) {
+    const s = strips[i];
+    s.style.transition = animate ? `transform ${dur}ms cubic-bezier(.17,.87,.25,1)` : 'none';
+    s.style.transform = `translate3d(0,${-p * itemH}px,0)`;
+  }
+
+  function resetToSafeRange(i) {
+    // Сохраняем видимый символ, но возвращаем индекс в начало ленты (без скачка)
+    const p = (pos[i] % SYM_COUNT) + SYM_COUNT * 5;
+    pos[i] = p;
+    setPos(i, p, false);
+  }
+
+  /* ==================== Звук ==================== */
+  let ac = null;
+  function beep(freq, dur, type, vol, delay) {
+    try {
+      if (!ac) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        ac = new AC();
+      }
+      if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime + (delay || 0);
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = type || 'square';
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.05, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g);
+      g.connect(ac.destination);
+      o.start(t);
+      o.stop(t + dur + 0.03);
+    } catch (_) { /* тишина */ }
+  }
+  const playSpinSound   = () => beep(180, 0.09, 'square', 0.04, 0);
+  const playStopSound   = () => beep(320, 0.06, 'triangle', 0.05, 0);
+  const playRevealSound = () => beep(880, 0.09, 'triangle', 0.05, 0);
+  const playNearSound   = () => [440, 494].forEach((f, i) => beep(f, 0.16, 'sine', 0.05, i * 0.1));
+  const playWinSound    = () => [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.22, 'triangle', 0.07, i * 0.11));
+
+  /* ==================== UI ==================== */
+  function updateStats() {
+    spinsEl.textContent = spinCount;
+    winsEl.textContent = winCount;
+  }
+
+  function clearHighlight() {
+    for (const r of reelEls) {
+      r.classList.remove('win', 'near');
+    }
+    msgEl.classList.remove('win', 'near');
+    machineEl.classList.remove('shake');
+  }
+
+  /* ==================== Призовое окно ==================== */
+  function openPlaque(i, plaqueBtn) {
+    plaqueBtns.forEach(p => p.classList.remove('active'));
+    plaqueBtn.classList.add('active');
+
+    const { q, a } = RIDDLES[i];
+    const alreadyOpened = plaqueBtn.classList.contains('opened');
+
+    prizeContent.replaceChildren();
+
+    const riddleEl = document.createElement('p');
+    riddleEl.className = 'riddle';
+    riddleEl.textContent = q;
+    prizeContent.appendChild(riddleEl);
+
+    const answerEl = document.createElement('p');
+    answerEl.className = 'answer';
+    answerEl.textContent = a;
+
+    if (alreadyOpened) {
+      // Уже разгадана — сразу показываем ответ
+      answerEl.classList.add('show');
+      prizeContent.appendChild(answerEl);
+    } else {
+      const revealBtn = document.createElement('button');
+      revealBtn.type = 'button';
+      revealBtn.className = 'reveal-btn';
+      revealBtn.textContent = 'Показать ответ';
+      revealBtn.addEventListener('click', () => {
+        answerEl.classList.add('show');
+        revealBtn.remove();
+        plaqueBtn.classList.add('opened');
+        playRevealSound();
+      });
+      prizeContent.appendChild(revealBtn);
+      prizeContent.appendChild(answerEl);
+    }
+  }
+
+  function showPrize() {
+    plaqueBtns.forEach(p => p.classList.remove('active'));
+    prizeContent.innerHTML = '<p class="prize-hint">Нажми на плашку выше 👆</p>';
+    prizeOverlay.classList.add('show');
+  }
+
+  closePrizeBtn.addEventListener('click', () => {
+    prizeOverlay.classList.remove('show');
+  });
+
+  /* ==================== Игровая логика ==================== */
+  function pickTargets() {
+    spinsSinceWin++;
+
+    if (spinsSinceWin >= targetSpins) {
+      return [GIFT_INDEX, GIFT_INDEX, GIFT_INDEX];
+    }
+    return [
+      randomInt(0, SYM_COUNT - 1),
+      randomInt(0, SYM_COUNT - 1),
+      randomInt(0, SYM_COUNT - 1)
+    ];
+  }
+
+  function handleResult(targets) {
+    const allSame = targets[0] === targets[1] && targets[1] === targets[2];
+    const allGifts = targets[0] === GIFT_INDEX && allSame;
+
+    if (allGifts) {
+      winCount++;
+      for (const r of reelEls) r.classList.add('win');
+      msgEl.textContent = '🎉 ВЫИГРЫШ! Три подарка!';
+      msgEl.classList.add('win');
+      machineEl.classList.add('shake');
+      playWinSound();
+      if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 120]);
+
+      spinsSinceWin = 0;
+      targetSpins = randomInt(MIN_SPINS_TO_WIN, MAX_SPINS_TO_WIN);
+
+      prizeTimer = setTimeout(() => {
+        prizeTimer = null;
+        showPrize();
+      }, PRIZE_DELAY);
+    } else if (allSame) {
+      for (const r of reelEls) r.classList.add('near');
+      msgEl.textContent = `Три ${SYMBOLS[targets[0]]}... но победа только за 🎁!`;
+      msgEl.classList.add('near');
+      playNearSound();
+      if (navigator.vibrate) navigator.vibrate(30);
+    } else {
+      msgEl.textContent = 'Не повезло… Крути ещё!';
+    }
+
+    updateStats();
+  }
+
+  function spin() {
+    if (spinning || prizeTimer) return;
+
+    spinning = true;
+    btn.disabled = true;
+    clearHighlight();
+    msgEl.textContent = 'Крутим…';
+    playSpinSound();
+
+    spinCount++;
+    const targets = pickTargets();
+
+    const finished = strips.map((_, i) => new Promise(resolve => {
+      const dur  = BASE_DUR + i * STAGGER;
+      const base = pos[i] + 24 + randomInt(0, 7);
+      const offset = ((targets[i] - base) % SYM_COUNT + SYM_COUNT) % SYM_COUNT;
+      const np = base + offset;
+
+      pos[i] = np;
+      setPos(i, np, true, dur);
+
+      setTimeout(() => {
+        playStopSound();
+        resolve();
+      }, dur + STOP_PAD);
+    }));
+
+    Promise.all(finished)
+      .then(() => {
+        try {
+          for (let i = 0; i < strips.length; i++) resetToSafeRange(i);
+          handleResult(targets);
+        } finally {
+          spinning = false;
+          btn.disabled = false;
+        }
+      })
+      .catch(() => {
+        // Страховка: никогда не «залипаем» в состоянии «крутится»
+        spinning = false;
+        btn.disabled = false;
+      });
+  }
+
+  /* ==================== Инициализация ==================== */
+  function init() {
+    measure();
+
+    // Стартовые позиции — три РАЗНЫХ случайных символа,
+    // чтобы при загрузке не отображался «уже выпавший результат».
+    const s0 = randomInt(0, SYM_COUNT - 1);
+    const s1 = (s0 + 5)  % SYM_COUNT;
+    const s2 = (s0 + 10) % SYM_COUNT;
+    pos[0] = SYM_COUNT + s0;
+    pos[1] = SYM_COUNT + s1;
+    pos[2] = SYM_COUNT + s2;
+    strips.forEach((_, i) => setPos(i, pos[i], false));
+
+    updateStats();
+    msgEl.textContent = 'Нажми «КРУТИТЬ» 🎰';
+
+    targetSpins = randomInt(MIN_SPINS_TO_WIN, MAX_SPINS_TO_WIN);
+    spinsSinceWin = 0;
+  }
+
+  /* ==================== События ==================== */
+  let resizeRaf = 0;
+  function scheduleRemeasure() {
+    if (spinning) return;
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => {
+      measure();
+      strips.forEach((_, i) => setPos(i, pos[i], false));
+    });
+  }
+  window.addEventListener('resize', scheduleRemeasure);
+  window.addEventListener('orientationchange', () => setTimeout(scheduleRemeasure, 250));
+
+  btn.addEventListener('click', spin);
+  document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+
+  init();
+})();
+</script>
+</body>
+</html>
