@@ -48,7 +48,6 @@
     -webkit-user-select: none;
   }
 
-  /* ---------- Фоновые звёздочки ---------- */
   body::before{
     content: "";
     position: fixed;
@@ -68,7 +67,6 @@
     50%      { opacity: .70; }
   }
 
-  /* ---------- Снег (canvas) ---------- */
   #snow{
     position: fixed;
     inset: 0;
@@ -76,7 +74,6 @@
     pointer-events: none;
   }
 
-  /* ---------- Корпус автомата ---------- */
   .machine{
     width: 100%;
     max-width: 420px;
@@ -104,7 +101,6 @@
     40%, 60% { transform: translateX(6px); }
   }
 
-  /* ---------- Гирлянда ---------- */
   .garland{
     position: absolute;
     top: 6px;
@@ -170,7 +166,6 @@
     text-shadow: 0 0 14px rgba(126,232,201,.9);
   }
 
-  /* ---------- Барабаны ---------- */
   .reels{
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -258,7 +253,6 @@
     text-shadow: 0 1px 0 rgba(255,255,255,.85);
   }
 
-  /* ---------- Сообщение ---------- */
   .message{
     height: 44px;
     margin: 12px 0 8px;
@@ -295,7 +289,6 @@
     100%{ transform: scale(1); opacity: 1; }
   }
 
-  /* ---------- Статистика ---------- */
   .stats{
     display: flex;
     justify-content: space-between;
@@ -307,7 +300,6 @@
   }
   .stats b{ color: var(--plum); font-size: 15px; }
 
-  /* ---------- Кнопка ---------- */
   .spin-btn{
     display: block;
     width: 100%;
@@ -343,9 +335,6 @@
     .spin-btn{ padding: 14px; }
   }
 
-  /* ============================================================
-     ОВЕРЛЕИ (общие стили)
-     ============================================================ */
   .overlay{
     position: fixed;
     inset: 0;
@@ -385,9 +374,6 @@
     color: var(--mint-dark);
   }
 
-  /* ============================================================
-     ПРИЗОВОЕ ОКНО (3 подарка)
-     ============================================================ */
   .prize-modal{
     width: 100%;
     max-width: 420px;
@@ -571,9 +557,6 @@
   }
   .answer.show{ opacity: 1; transform: translateY(0); }
 
-  /* ============================================================
-     ОКНО «2 из 3»
-     ============================================================ */
   .near-modal{
     width: 100%;
     max-width: 360px;
@@ -618,9 +601,6 @@
     letter-spacing: .5px;
   }
 
-  /* ============================================================
-     ОКНО «ДЖЕКПОТ»
-     ============================================================ */
   .jackpot-modal{
     width: 100%;
     max-width: 360px;
@@ -767,9 +747,13 @@
   const STAGGER  = 260;
   const STOP_PAD = 30;
 
+  // Гарантированный выигрыш (3 подарка) — через 5–10 спинов
   const MIN_SPINS_TO_WIN = 5;
   const MAX_SPINS_TO_WIN = 10;
-  const JACKPOT_EVERY    = 8;
+
+  // Джекпот (3 семёрки) — через 9–11 спинов
+  const MIN_SPINS_TO_JACKPOT = 9;
+  const MAX_SPINS_TO_JACKPOT = 11;
 
   const PRIZE_DELAY   = 950;
   const NEAR_DELAY    = 500;
@@ -901,9 +885,12 @@
   let spinCount = 0;
   let winCount = 0;
 
+  // Счётчики и их случайные цели
   let spinsSinceWin = 0;
-  let targetSpins = 0;
+  let targetSpins = 0;               // 5–10 спинов до 3 подарков
+
   let spinsSinceJackpot = 0;
+  let targetJackpot = 0;             // 9–11 спинов до 3 семёрок
 
   let prizeTimer   = null;
   let nearTimer    = null;
@@ -1056,19 +1043,19 @@
     spinsSinceWin++;
     spinsSinceJackpot++;
 
-    // 1. ДЖЕКПОТ — строго по расписанию: каждый 8-й спин
-    if (spinsSinceJackpot >= JACKPOT_EVERY) {
+    // 1. ДЖЕКПОТ — по случайному расписанию 9–11 спинов
+    if (spinsSinceJackpot >= targetJackpot) {
       spinsSinceJackpot = 0;
+      targetJackpot = randomInt(MIN_SPINS_TO_JACKPOT, MAX_SPINS_TO_JACKPOT);
       return [JACKPOT_INDEX, JACKPOT_INDEX, JACKPOT_INDEX];
     }
 
-    // 2. Гарантированная победа (3 подарка) через 5–10 спинов
+    // 2. Гарантированная победа (3 подарка) — по случайному расписанию 5–10 спинов
     if (spinsSinceWin >= targetSpins) {
       return [GIFT_INDEX, GIFT_INDEX, GIFT_INDEX];
     }
 
-    // 3. Обычный спин: 3 подарка и 3 семёрки случайно выпадать НЕ должны —
-    //    они появляются только по расписанию выше.
+    // 3. Обычный спин: 3 подарка и 3 семёрки случайно выпадать не должны
     let t;
     do {
       t = [
@@ -1212,8 +1199,10 @@
     updateStats();
     msgEl.textContent = 'Нажми «КРУТИТЬ» 🎰';
 
-    targetSpins = randomInt(MIN_SPINS_TO_WIN, MAX_SPINS_TO_WIN);
+    targetSpins   = randomInt(MIN_SPINS_TO_WIN, MAX_SPINS_TO_WIN);
     spinsSinceWin = 0;
+
+    targetJackpot   = randomInt(MIN_SPINS_TO_JACKPOT, MAX_SPINS_TO_JACKPOT);
     spinsSinceJackpot = 0;
   }
 
