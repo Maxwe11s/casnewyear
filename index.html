@@ -8,27 +8,22 @@
 <style>
   :root{
     --h: clamp(62px, 20vw, 92px);
-
     --lav-light: #f5ecff;
     --lav-mid:   #d4c2ff;
     --lav:       #b794f6;
     --lav-deep:  #7c5cbf;
-
     --mint-light: #d4f8ea;
     --mint:       #7ee8c9;
     --mint-dark:  #3ab89a;
-
     --plum:       #4a3a6b;
     --plum-soft:  #8a7ba8;
     --plum-dim:   #6b5a8c;
-
     --jackpot-gold:  #e8b860;
     --jackpot-red:   #c92a1a;
     --jackpot-deep:  #a86500;
   }
 
   *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
   html, body{ height: 100%; margin: 0; }
 
   body{
@@ -694,13 +689,10 @@
   <div class="prize-modal">
     <h2>🎁 Твой приз 🎁</h2>
     <p class="prize-sub">Выбери плашку и разгадай загадку</p>
-
     <div class="plaque-row" id="plaqueRow"></div>
-
     <div class="prize-content" id="prizeContent">
       <p class="prize-hint">Нажми на плашку выше 👆</p>
     </div>
-
     <button class="close-btn" id="closePrize">Закрыть</button>
   </div>
 </div>
@@ -743,9 +735,15 @@
   const COPIES   = 12;
   const ITEMS    = SYM_COUNT * COPIES;
 
-  const BASE_DUR = 1300;
-  const STAGGER  = 260;
-  const STOP_PAD = 30;
+  // ⏱ Тайминги остановки:
+  //   • 1-й барабан — BASE_DUR
+  //   • 2-й барабан — BASE_DUR + STAGGER
+  //   • 3-й (последний) барабан — базовая длительность × LAST_REEL_MULT
+  //     для создания интриги (пауза перед финальным символом)
+  const BASE_DUR       = 2600;
+  const STAGGER        = 520;
+  const STOP_PAD       = 60;
+  const LAST_REEL_MULT = 2;
 
   // Гарантированный выигрыш (3 подарка) — через 5–10 спинов
   const MIN_SPINS_TO_WIN = 5;
@@ -761,35 +759,28 @@
 
   /* ==================== Загадки ==================== */
   const RIDDLES = [
-    {
-      q: 'В стеклянной темнице, в солёной воде,\n' +
+    { q: 'В стеклянной темнице, в солёной воде,\n' +
          'Сидит урожай в золотой бороде.\n' +
          'Они были круглы, красны на ветвях,\n' +
          'Теперь же — в банке, в чесночных кругах.',
-      a: 'Соленья'
-    },
-    {
-      q: 'Меня жмут, тянут, крутят, мнут —\n' +
+      a: 'Соленья' },
+    { q: 'Меня жмут, тянут, крутят, мнут —\n' +
          'Я не злюсь и не устаю.\n' +
          'Во мне нет батареек и проводов,\n' +
          'Но я умею «разряжать» того, кто в руках меня держит.\n' +
          'Я не врач, но лечу нервы;\n' +
          'не подушка, но люблю, когда меня сжимают.\n' +
          'Что это?',
-      a: 'Антистресс'
-    },
-    {
-      q: 'Я не зверь, но с частыми зубами,\n' +
+      a: 'Антистресс' },
+    { q: 'Я не зверь, но с частыми зубами,\n' +
          'Не лес, но с густым частоколом.\n' +
          'Меня держат за спинку или ручку,\n' +
          'Я не гребень петуха, но тоже с гребнем,\n' +
          'Не пила, но зубья остры,\n' +
          'Не ножницы, но умею распутывать.\n' +
          'Что это?',
-      a: 'Расчёска'
-    },
-    {
-      q: 'Я не ёжик, но колючий,\n' +
+      a: 'Расчёска' },
+    { q: 'Я не ёжик, но колючий,\n' +
          'Не расчёска, хоть с зубцами,\n' +
          'По макушке щёлкаю,\n' +
          'Словно дождик по листам.\n' +
@@ -798,18 +789,15 @@
          'От усталости и стресса\n' +
          'Я в минуту разряжу.\n' +
          'Что это?',
-      a: 'Массажёр'
-    },
-    {
-      q: 'Меня ткали, но я не одежда.\n' +
+      a: 'Массажёр' },
+    { q: 'Меня ткали, но я не одежда.\n' +
          'У меня есть узор, но я не книга.\n' +
          'Я в рамке, но не картина.\n' +
          'Я вишу, но не часы.\n' +
          'Я молчу, но украшаю;\n' +
          'не грею ноги, а грею взгляд;\n' +
          'Что это?',
-      a: 'Ковёр'
-    }
+      a: 'Ковёр' }
   ];
 
   const SPECIAL_TEXT = '🎄 Не трогать, это на Новый год';
@@ -885,12 +873,11 @@
   let spinCount = 0;
   let winCount = 0;
 
-  // Счётчики и их случайные цели
   let spinsSinceWin = 0;
-  let targetSpins = 0;               // 5–10 спинов до 3 подарков
+  let targetSpins = 0;
 
   let spinsSinceJackpot = 0;
-  let targetJackpot = 0;             // 9–11 спинов до 3 семёрок
+  let targetJackpot = 0;
 
   let prizeTimer   = null;
   let nearTimer    = null;
@@ -907,7 +894,9 @@
 
   function setPos(i, p, animate, dur) {
     const s = strips[i];
-    s.style.transition = animate ? `transform ${dur}ms cubic-bezier(.17,.87,.25,1)` : 'none';
+    s.style.transition = animate
+      ? `transform ${dur}ms cubic-bezier(.12,.85,.22,1)`
+      : 'none';
     s.style.transform = `translate3d(0,${-p * itemH}px,0)`;
   }
 
@@ -1018,44 +1007,28 @@
     prizeOverlay.classList.add('show');
   }
 
-  function showNearModal() {
-    nearOverlay.classList.add('show');
-  }
+  function showNearModal() { nearOverlay.classList.add('show'); }
+  function showJackpotModal() { jackpotOverlay.classList.add('show'); }
 
-  function showJackpotModal() {
-    jackpotOverlay.classList.add('show');
-  }
-
-  closePrizeBtn.addEventListener('click', () => {
-    prizeOverlay.classList.remove('show');
-  });
-
-  closeNearBtn.addEventListener('click', () => {
-    nearOverlay.classList.remove('show');
-  });
-
-  closeJackpotBtn.addEventListener('click', () => {
-    jackpotOverlay.classList.remove('show');
-  });
+  closePrizeBtn.addEventListener('click', () => { prizeOverlay.classList.remove('show'); });
+  closeNearBtn.addEventListener('click', () => { nearOverlay.classList.remove('show'); });
+  closeJackpotBtn.addEventListener('click', () => { jackpotOverlay.classList.remove('show'); });
 
   /* ==================== Игровая логика ==================== */
   function pickTargets() {
     spinsSinceWin++;
     spinsSinceJackpot++;
 
-    // 1. ДЖЕКПОТ — по случайному расписанию 9–11 спинов
     if (spinsSinceJackpot >= targetJackpot) {
       spinsSinceJackpot = 0;
       targetJackpot = randomInt(MIN_SPINS_TO_JACKPOT, MAX_SPINS_TO_JACKPOT);
       return [JACKPOT_INDEX, JACKPOT_INDEX, JACKPOT_INDEX];
     }
 
-    // 2. Гарантированная победа (3 подарка) — по случайному расписанию 5–10 спинов
     if (spinsSinceWin >= targetSpins) {
       return [GIFT_INDEX, GIFT_INDEX, GIFT_INDEX];
     }
 
-    // 3. Обычный спин: 3 подарка и 3 семёрки случайно выпадать не должны
     let t;
     do {
       t = [
@@ -1081,7 +1054,6 @@
     );
 
     if (allSevens) {
-      /* ---------- ДЖЕКПОТ ---------- */
       winCount++;
       for (const r of reelEls) r.classList.add('jackpot');
       msgEl.textContent = '🎰 ДЖЕКПОТ! 7️⃣7️⃣7️⃣!';
@@ -1096,7 +1068,6 @@
       }, JACKPOT_DELAY);
 
     } else if (allGifts) {
-      /* ---------- ПОБЕДА: 3 подарка ---------- */
       winCount++;
       for (const r of reelEls) r.classList.add('win');
       msgEl.textContent = '🎉 ВЫИГРЫШ! Три подарка!';
@@ -1114,7 +1085,6 @@
       }, PRIZE_DELAY);
 
     } else if (allSame) {
-      /* ---------- Тройка не-подарков и не-семёрок ---------- */
       for (const r of reelEls) r.classList.add('near');
       msgEl.textContent = `Три ${SYMBOLS[targets[0]]}... но победа только за 🎁!`;
       msgEl.classList.add('near');
@@ -1122,7 +1092,6 @@
       if (navigator.vibrate) navigator.vibrate(30);
 
     } else if (hasPair) {
-      /* ---------- 2 из 3 ---------- */
       for (const r of reelEls) r.classList.add('near');
       msgEl.textContent = 'Два из трёх... почти!';
       msgEl.classList.add('near');
@@ -1154,8 +1123,16 @@
     const targets = pickTargets();
 
     const finished = strips.map((_, i) => new Promise(resolve => {
-      const dur  = BASE_DUR + i * STAGGER;
-      const base = pos[i] + 24 + randomInt(0, 7);
+      const baseDur = BASE_DUR + i * STAGGER;
+
+      // 🎭 Последний барабан крутится в LAST_REEL_MULT раз дольше — для интриги.
+      //    Его остановка наступает заметно позже второго, создавая
+      //    «замирание» перед финальным символом.
+      const dur = (i === strips.length - 1)
+        ? baseDur * LAST_REEL_MULT
+        : baseDur;
+
+      const base   = pos[i] + 24 + randomInt(0, 7);
       const offset = ((targets[i] - base) % SYM_COUNT + SYM_COUNT) % SYM_COUNT;
       const np = base + offset;
 
@@ -1210,10 +1187,7 @@
   (function initSnow() {
     const canvas = document.getElementById('snow');
     if (!canvas) return;
-
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return;
-    }
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const ctx = canvas.getContext('2d');
     let w = 0, h = 0;
@@ -1281,7 +1255,6 @@
       if (!lastT) lastT = t;
       const dt = Math.min(50, t - lastT) / 16.67;
       lastT = t;
-
       ctx.clearRect(0, 0, w, h);
 
       for (let i = 0; i < flakes.length; i++) {
@@ -1291,10 +1264,7 @@
         f.y += f.vy * dt;
         f.rot += f.rotSpeed * dt;
 
-        if (f.y > h + 10) {
-          flakes[i] = makeFlake(false);
-          continue;
-        }
+        if (f.y > h + 10) { flakes[i] = makeFlake(false); continue; }
         if (f.x < -10) f.x = w + 10;
         if (f.x > w + 10) f.x = -10;
 
@@ -1307,27 +1277,15 @@
           ctx.fill();
         }
       }
-
       raf = requestAnimationFrame(tick);
     }
 
-    function start() {
-      if (raf) return;
-      lastT = 0;
-      raf = requestAnimationFrame(tick);
-    }
-
-    function stop() {
-      if (raf) {
-        cancelAnimationFrame(raf);
-        raf = null;
-      }
-    }
+    function start() { if (raf) return; lastT = 0; raf = requestAnimationFrame(tick); }
+    function stop()  { if (raf) { cancelAnimationFrame(raf); raf = null; } }
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) stop(); else start();
     });
-
     window.addEventListener('resize', resize);
 
     resize();
